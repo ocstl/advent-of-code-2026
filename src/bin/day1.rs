@@ -1,34 +1,34 @@
+use itertools::Itertools;
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::error::Error;
 
 const INPUT: &str = "./inputs/day1.txt";
 
 fn part1(ids: &[u32]) -> u32 {
-    let mut counter: Vec<(u32, u32)> = ids
-        .iter()
-        .fold(HashMap::new(), |mut hm, id| {
+    ids.iter()
+        .fold(HashMap::new(), |mut hm: HashMap<u32, u32>, id| {
             *hm.entry(*id).or_default() += 1;
             hm
         })
-        .drain()
-        .collect();
-
-    counter.sort_unstable_by_key(|(_, b)| *b);
-    counter.into_iter().rev().take(3).fold(1, |a, b| a * b.0)
+        .into_iter()
+        .sorted_unstable_by_key(|(_, v)| Reverse(*v))
+        .take(3)
+        .map(|(a, _)| a)
+        .product::<u32>()
 }
 
 fn part2(ids: &[u32]) -> u32 {
-    let mut counter: Vec<(u32, u32)> = ids
-        .iter()
-        .fold(HashMap::new(), |mut hm, id| {
+    ids.iter()
+        .fold(HashMap::new(), |mut hm: HashMap<u32, u32>, id| {
             *hm.entry(*id).or_default() += 1;
             hm
         })
-        .drain()
-        .collect();
-
-    counter.sort_unstable_by_key(|(_, b)| *b);
-    counter.into_iter().take(3).fold(1, |a, b| a * b.0)
+        .into_iter()
+        .sorted_unstable_by_key(|(_, v)| *v)
+        .take(3)
+        .map(|(a, _)| a)
+        .product::<u32>()
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
