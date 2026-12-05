@@ -35,30 +35,19 @@ impl FromStr for Button {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
-struct Display(u32);
-
-impl std::ops::Add<Button> for Display {
-    type Output = Display;
-
+impl std::ops::Add<Button> for u32 {
+    type Output = u32;
     fn add(self, rhs: Button) -> Self::Output {
         match rhs {
-            Button::Append(n) => Self(self.0 * 10 + n),
-            Button::Multiply(n) => Self(self.0 * n),
-            Button::Divide(n) => Self(self.0 / n),
-            Button::Replace(n, m) => Self(
-                self.0
-                    .into_decimal_digits()
-                    .map(|d| if d == n { m } else { d })
-                    .fold(0, |acc, d| acc * 10 + d),
-            ),
-            Button::Octal => Self(
-                self.0
-                    .into_digits(8)
-                    .unwrap()
-                    .fold(0, |acc, d| acc * 10 + d),
-            ),
-            Button::Backspace => Self(self.0 / 10),
+            Button::Append(n) => self * 10 + n,
+            Button::Multiply(n) => self * n,
+            Button::Divide(n) => self / n,
+            Button::Replace(n, m) => self
+                .into_decimal_digits()
+                .map(|d| if d == n { m } else { d })
+                .fold(0, |acc, d| acc * 10 + d),
+            Button::Octal => self.into_digits(8).unwrap().fold(0, |acc, d| acc * 10 + d),
+            Button::Backspace => self / 10,
         }
     }
 }
@@ -67,7 +56,7 @@ fn part1(buttons: &[Button]) -> u32 {
     // At most 3 buttons, means we need to keep track of less than 3. But, no need to revisit
     // each time.
     let mut displays = HashSet::new();
-    let mut to_do = HashSet::from([Display::default()]);
+    let mut to_do = HashSet::from([0]);
 
     for _ in 0..3 {
         to_do = to_do
@@ -77,21 +66,21 @@ fn part1(buttons: &[Button]) -> u32 {
         displays.extend(to_do.clone());
     }
 
-    displays.into_iter().map(|d| d.0).sum()
+    displays.into_iter().sum()
 }
 
 fn part2(buttons: &[Button]) -> u32 {
     // DFS, with 4 digits top.
     let mut displays = HashSet::new();
-    let mut to_do = vec![Display::default()];
+    let mut to_do = vec![0];
 
     while let Some(d) = to_do.pop() {
-        if d.0.nbr_decimal_digits() <= 4 && displays.insert(d) {
+        if d.nbr_decimal_digits() <= 4 && displays.insert(d) {
             to_do.extend(buttons.iter().map(move |b| d + *b));
         }
     }
 
-    displays.into_iter().map(|d| d.0).sum()
+    displays.into_iter().sum()
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
