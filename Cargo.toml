@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 itertools = "0.15.0"
 radixal = "0.3.0"
+z3 = "0.25.0"
