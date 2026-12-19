@@ -1,4 +1,6 @@
+use range_set_blaze::RangeSetBlaze;
 use std::error::Error;
+use std::ops::RangeInclusive;
 use std::str::FromStr;
 
 const INPUT: &str = "./inputs/day11.txt";
@@ -68,6 +70,72 @@ impl Accumulator for i64 {
     }
 }
 
+trait ReverseAccumulator {
+    fn reverse_instruction(self, instruction: &Instruction) -> Self;
+}
+
+impl ReverseAccumulator for RangeSetBlaze<i64> {
+    fn reverse_instruction(self, instruction: &Instruction) -> Self {
+        //  Reverse the instruction.
+        let mut result: RangeSetBlaze<i64> = match instruction {
+            Instruction::Add(value, _) => self
+                .ranges()
+                .map(|range| {
+                    let start = range.start() - value;
+                    let end = range.end() - value;
+                    RangeInclusive::new(start.min(end), start.max(end))
+                })
+                .collect(),
+            Instruction::Subtract(value, _) => self
+                .ranges()
+                .map(|range| {
+                    let start = value - range.start();
+                    let end = value - range.end();
+                    RangeInclusive::new(start.min(end), start.max(end))
+                })
+                .collect(),
+        };
+
+        // Deal with the condition in 2 steps:
+        // (1) After reversing the instruction, eliminate those to which it would not have applied.
+        // (2) Add those in the resulting ranges to which the instruction would not have applied.
+        if let Some(condition) = instruction.condition() {
+            match condition {
+                Condition::LessThan(x) => {
+                    let filter = RangeSetBlaze::from(RangeInclusive::new(x, i64::MAX));
+                    result = result - &filter;
+                    result.append(&mut (self & filter));
+                }
+                Condition::GreaterThan(x) => {
+                    let filter = RangeSetBlaze::from(RangeInclusive::new(i64::MIN, x));
+                    result = result - &filter;
+                    result.append(&mut (self & filter));
+                }
+            }
+        }
+
+        result
+    }
+}
+
+fn part1(instructions: &[Instruction], starting_value: i64) -> i64 {
+    instructions
+        .iter()
+        .fold(starting_value, |acc, instruction| acc.execute(instruction))
+}
+
+fn part2(instructions: &[Instruction], ending_value: i64) -> i64 {
+    instructions
+        .iter()
+        .rev()
+        .fold(RangeSetBlaze::from([ending_value]), |acc, instruction| {
+            acc.reverse_instruction(instruction)
+        })
+        .into_ranges()
+        .map(|range| 1 + range.end() - range.start())
+        .sum()
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let input = std::fs::read_to_string(INPUT)?;
     let instructions = input
@@ -75,10 +143,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         .map(|line| line.parse::<Instruction>())
         .collect::<Result<Vec<_>, _>>()?;
 
-    let part1 = instructions
-        .iter()
-        .fold(2026, |acc, instruction| acc.execute(instruction));
-    println!("First answer: {}", part1);
+    println!("First answer: {}", part1(&instructions, 2026));
+    println!("Second answer: {}", part2(&instructions, 2026));
 
     Ok(())
 }
@@ -110,9 +176,17 @@ mod tests {
             .collect::<Result<Vec<Instruction>, _>>()
             .unwrap();
 
-        let result = instructions
-            .iter()
-            .fold(2026, |acc, instruction| acc.execute(instruction));
-        assert_eq!(result, 3545);
+        assert_eq!(part1(&instructions, 2026), 3545);
+    }
+
+    #[test]
+    fn test_part2() {
+        let instructions = INPUT
+            .lines()
+            .map(str::parse)
+            .collect::<Result<Vec<Instruction>, _>>()
+            .unwrap();
+
+        assert_eq!(part2(&instructions, 2026), 40);
     }
 }
